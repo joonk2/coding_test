@@ -2,12 +2,10 @@ class Solution {
     public int solution(int storey) {
         int answer = 0;
         
-        int location = 1;
+        
         while (true) {
             if (storey == 0) break;
-            
             int remainder = storey % 10;
-            
             
             if (remainder > 5) {
                 storey += 10 - remainder;

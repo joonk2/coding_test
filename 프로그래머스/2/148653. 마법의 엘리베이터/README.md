@@ -69,8 +69,8 @@
 | Status | Accepted |
 | Language | Java |
 | Runtime | 0.01 ms |
-| Memory | 83.9 MB |
-| Submitted At | 2026년 12월 18일 23:19:49 |
+| Memory | 74.7 MB |
+| Submitted At | 2026년 12월 18일 23:21:16 |
 
 ### Result Summary
 
