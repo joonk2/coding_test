@@ -1,4 +1,5 @@
-import java.util.Stack;
+import java.util.ArrayDeque;
+import java.util.Deque;
 import java.util.Arrays;
 
 
@@ -7,101 +8,95 @@ class Solution {
         int N = plans.length;
         String[] answer = new String[N];
         
-        Stack<int[]> my_stack = new Stack<>();
-        
-        int[][] lst = new int[N][3];
+        // 1. 배열 생성
+        Object[][] arr = new Object[N][3];
         for (int i = 0; i < N; i++) {
-            int idx = i;
-            String h_m = plans[i][1];
-            int h = Integer.parseInt(h_m.split(":")[0]);
-            int m = Integer.parseInt(h_m.split(":")[1]);
-            int duration = Integer.parseInt(plans[i][2]);
-            lst[i][0] = idx;
-            lst[i][1] = (h*60) + m;
-            lst[i][2] = duration;
+            String[] s_arr = plans[i];
+            String sub = s_arr[0];
+            String t = s_arr[1];
+            int time = Integer.parseInt(s_arr[2]);
+            int h = Integer.parseInt(t.split(":")[0]);
+            int m = Integer.parseInt(t.split(":")[1]);
+            
+            arr[i][0] = sub;
+            arr[i][1] = h*60 + m;
+            arr[i][2] = time;
         }
         
-        // 1. 빨리 시작하는 순서로 정렬
-        Arrays.sort(lst, (a,b) -> {
-            return Integer.compare(a[1], b[1]);
+        
+        // 2. 정렬
+        Arrays.sort(arr, (a,b) -> {
+            return Integer.compare( (int) a[1], (int) b[1] );
         });
-
         
-        int answer_idx = 0;
-        // 2. 초기 1회차 숙제 시간 적용
-        for (int i = 0; i < N-1; i++) {
+        for (int i = 0; i < N; i++) {
+            String s1 = (String) arr[i][0];
+            int i1 = (int) arr[i][1];
+            int i2 = (int) arr[i][2];
+        }
+        
+        // 3. q 생성후, 첫값 대입
+        Deque<Object[]> q = new ArrayDeque<>();
+        String first_sub = (String) arr[0][0];
+        int first_m = (int) arr[0][1];
+        int first_work_time = (int) arr[0][2];
+        q.add(new Object[] {first_sub, first_m, first_work_time});
+        
+        
+        // 4. 확인
+        int idx = 0;
+        for (int i = 1; i < N; i++) {
+            Object[] cur = arr[i];
+            String cur_sub = (String) cur[0];
+            int cur_m = (int) cur[1];
+            int cur_work_time = (int) cur[2];
             
-            // 2-1 현재 진행중인 숙제에 남은 시간 합쳐도 다음 숙제 시작시간보다 늦으면?
-            int[] cur = lst[i];
-            int[] next = lst[i+1];
-            int cur_idx = cur[0];
-            int cur_start = cur[1];
-            int cur_duration = cur[2];
-            int next_start = next[1];
-            if (next_start < cur_start + cur_duration) {
-                
-                // 2-1-a. 현재 이어서 시작할 시각 변경
-                lst[i][1] = next_start;
-                
-                // 2-1-b. 현재 남은시간 변경
-                lst[i][2] -= (next_start - cur_start);
-                
-                // 2-1-c. 스택에 추가
-                my_stack.push(new int[] {cur_idx, lst[i][1], lst[i][2]});
+            Object[] prev = q.pollLast();
+            String prev_sub = (String) prev[0];
+            int prev_m = (int) prev[1];
+            int prev_work_time = (int) prev[2];
+            int diff = cur_m - prev_m;
+            
+            // 4-1. 만약 현재 시작시간보다 이전수행시간 + 이전수행시간이 더 크면?
+            if (prev_m + prev_work_time > cur_m) {
+                diff = cur_m - prev_m;
+                q.add(new Object[] {prev_sub, prev_m, prev_work_time - diff});
             }
-            // 2-2 그렇지않고, 다음숙제시간 >= (현재 진행할 숙제시간 + 남은시간) 일때
-            else if (next_start >= cur_start + cur_duration) {
+            // 4-2. 그렇지않고, 이전시작시간 + 이전수행시간 < 현재시작시간 이면?
+            else if (prev_m + prev_work_time <= cur_m) {
+                answer[idx] = prev_sub;
+                idx++;
                 
-                // 2-2-a. 현재 과제 완료
-                int subject_idx = cur[0];
-                answer[answer_idx] = plans[subject_idx][0];
-                answer_idx++;
-                
-                // 2-2-b. 다음 과제 시작까지 남은 시간
-                int remain_time = next_start - (cur_start + cur_duration);
-                
-                // 2-2-c. 중단된 과제 재개
-                while (!my_stack.isEmpty() && remain_time > 0) {
-                    int[] stopped = my_stack.pop();
-                    int sub_idx = stopped[0];
-                    int sub_start = stopped[1];
-                    int dur = stopped[2];
-
-                    // 2-2-d. 남은 시간안에 과제 완료 가능하면?
-                    if (remain_time >= dur) {
-                        remain_time -= dur;
-                        answer[answer_idx] = plans[sub_idx][0];
-                        answer_idx++;
+                // 4-3. 비는 시간동안 여분의 시간으로 이전의 남은 과제들 처리
+                // ex) 이미 처리한 이전과제의 수행시간 시간을 차감하고 남은시간동안 과제들을 처리할 수 있나 확인
+                int remain_time = diff - prev_work_time;
+                while (remain_time > 0 && !q.isEmpty()) {
+                    Object[] new_prev = q.pollLast();
+                    String new_prev_sub = (String) new_prev[0];
+                    int new_prev_m = (int) new_prev[1];
+                    int new_prev_work_time = (int) new_prev[2];
+                    if (remain_time >= new_prev_work_time) {
+                        answer[idx] = new_prev_sub;
+                        idx++;
+                        remain_time -= new_prev_work_time;
                     }
-                    // 2-2-e. 그렇지않고, 남은 시간안에 과제 완료 불가능하면? -> 일부만 하자
-                    else if (remain_time < dur) {
-                        dur -= remain_time;
-                        my_stack.push(new int[] {sub_idx, sub_start, dur});
+                    else {
+                        q.add(new Object[] {new_prev_sub, new_prev_m, new_prev_work_time - remain_time});
                         break;
-                    }
-                    
+                    };
                 }
-                
             }
+            // 4-2. q에 현재 원소 추가
+            q.add(new Object[] {cur_sub, cur_m, cur_work_time});
         }
         
-        // 3. 마지막 과목 처리
-        int[] last = lst[N-1];
-        int last_idx = last[0];
-        answer[answer_idx] = plans[last_idx][0];
-        answer_idx++;
-        
-        // 4. 스택에 남은거 처리
-        while (!my_stack.isEmpty()) {
-            int[] cur = my_stack.pop();
-            
-            int cur_idx = cur[0];
-            answer[answer_idx] = plans[cur_idx][0];
-            answer_idx++;
+        // 5. q에 남은 원소 제거
+        while (!q.isEmpty()) {
+            Object[] cur = q.pollLast();
+            String cur_sub = (String) cur[0];
+            answer[idx] = cur_sub;
+            idx++;
         }
-        
-        
-        
         
         return answer;
     }
