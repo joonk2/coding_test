@@ -86,11 +86,11 @@ class Solution {
                     };
                 }
             }
-            // 4-2. q에 현재 원소 추가
+            // 5. q에 현재 원소 추가
             q.add(new Object[] {cur_sub, cur_m, cur_work_time});
         }
         
-        // 5. q에 남은 원소 제거
+        // 6. q에 남은 원소 제거
         while (!q.isEmpty()) {
             Object[] cur = q.pollLast();
             String cur_sub = (String) cur[0];
